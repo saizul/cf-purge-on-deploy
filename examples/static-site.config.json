@@ -1,0 +1,8 @@
+{
+  "baseUrl": "https://example.com",
+  "plan": "free",
+  "purgeEverythingThreshold": 500,
+  "ignore": ["**/*.map", "public/.DS_Store"],
+  "presets": [{ "type": "static", "dir": "public", "cleanUrls": true }],
+  "always": { "urls": ["https://example.com/sitemap.xml", "https://example.com/feed.xml"] }
+}

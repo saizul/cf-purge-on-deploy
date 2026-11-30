@@ -1,0 +1,16 @@
+{
+  "baseUrl": "https://blog.example.com",
+  "unmatched": "error",
+  "ignore": ["README.md", ".github/**", "package*.json"],
+  "rules": [
+    {
+      "name": "blog posts",
+      "match": "content/blog/*.md",
+      "urls": ["{baseUrl}/blog/{name}/", "{baseUrl}/blog/", "{baseUrl}/"],
+      "tags": ["post-{name}"]
+    },
+    { "name": "pages", "match": "content/*.md", "urls": "{baseUrl}/{name}/" },
+    { "name": "static files", "match": "static/**", "stripPrefix": "static/", "urls": "{baseUrl}/{path}" },
+    { "name": "layouts", "match": ["layouts/**", "config.toml"], "purgeEverything": true }
+  ]
+}

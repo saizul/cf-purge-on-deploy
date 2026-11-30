@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest a preset, option or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed config, flag or behaviour
+  - type: textarea
+    id: docs
+    attributes:
+      label: Cloudflare documentation
+      description: If this touches the Cloudflare API, link the page on developers.cloudflare.com.

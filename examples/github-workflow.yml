@@ -1,0 +1,24 @@
+# .github/workflows/deploy.yml
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the diff needs the previous commit
+
+      # ... build and deploy your site here ...
+
+      - name: Purge changed files from Cloudflare
+        uses: saizul/cf-purge-on-deploy@v0.1.0
+        with:
+          api-token: ${{ secrets.CF_API_TOKEN }}
+          zone-id: ${{ secrets.CF_ZONE_ID }}
+          yes: 'true' # remove to see the plan without purging
+          plan: free

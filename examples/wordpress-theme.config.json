@@ -1,0 +1,11 @@
+{
+  "baseUrl": "https://shop.example.com",
+  "unmatched": "ignore",
+  "rules": [
+    { "name": "theme.json changes styles everywhere", "match": "wp-content/themes/acme/theme.json", "purgeEverything": true }
+  ],
+  "presets": [
+    { "type": "wordpress-theme", "slug": "acme", "php": "ignore" },
+    { "type": "wordpress-plugin", "slug": "acme-blocks" }
+  ]
+}

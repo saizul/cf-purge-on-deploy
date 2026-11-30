@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Load ESM and CJS builds
+        run: npm run test:dist
+
+  action:
+    name: Action dry run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Write a demo config and file list
+        run: |
+          printf '%s\n' '{ "baseUrl": "https://example.com", "presets": [{ "type": "static", "dir": "public" }] }' > "$RUNNER_TEMP/cf-purge.config.json"
+          printf '%s\n' public/index.html public/css/site.css > "$RUNNER_TEMP/changed.txt"
+      - name: Run the action without credentials (dry run)
+        id: purge
+        uses: ./
+        with:
+          base: ''
+          config: ${{ runner.temp }}/cf-purge.config.json
+          files-from: ${{ runner.temp }}/changed.txt
+      - name: Check outputs
+        env:
+          MODE: ${{ steps.purge.outputs.mode }}
+          URLS: ${{ steps.purge.outputs.urls }}
+          DRY: ${{ steps.purge.outputs.dry-run }}
+        run: |
+          test "$MODE" = selective
+          test "$URLS" = 3
+          test "$DRY" = true

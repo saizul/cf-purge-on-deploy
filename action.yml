@@ -1,0 +1,104 @@
+name: cf-purge-on-deploy
+description: Purge only the Cloudflare cache entries a deploy changed, mapped from the git diff with path rules. Dry run unless yes is true.
+author: Saizul Amin
+branding:
+  icon: refresh-cw
+  color: orange
+
+inputs:
+  api-token:
+    description: Cloudflare API token with the Zone > Cache Purge permission. Pass it from a secret.
+    required: false
+  zone-id:
+    description: Cloudflare zone ID.
+    required: false
+  yes:
+    description: Set to "true" to actually purge. Anything else is a dry run.
+    required: false
+    default: 'false'
+  base:
+    description: Base commit for the diff. Defaults to the commit before the push. Leave empty to skip git.
+    required: false
+    default: ${{ github.event.before }}
+  head:
+    description: Head commit for the diff.
+    required: false
+    default: ${{ github.sha }}
+  config:
+    description: Path to the config file, relative to working-directory.
+    required: false
+    default: ''
+  files-from:
+    description: Read the changed files from this file instead of (or as well as) git.
+    required: false
+    default: ''
+  plan:
+    description: Cloudflare plan (free, pro, business, enterprise). Sets the URLs per request.
+    required: false
+    default: ''
+  threshold:
+    description: Purge everything above this many URLs, or "off".
+    required: false
+    default: ''
+  args:
+    description: Extra command-line arguments, separated by spaces (for example "--tag blog --verbose").
+    required: false
+    default: ''
+  working-directory:
+    description: Directory of the git checkout and config file.
+    required: false
+    default: '.'
+
+outputs:
+  mode:
+    description: nothing, selective or everything.
+    value: ${{ steps.purge.outputs.mode }}
+  urls:
+    description: Number of URLs in the plan.
+    value: ${{ steps.purge.outputs.urls }}
+  requests:
+    description: Number of purge requests in the plan.
+    value: ${{ steps.purge.outputs.requests }}
+  dry-run:
+    description: true when nothing was sent to Cloudflare.
+    value: ${{ steps.purge.outputs.dry-run }}
+
+runs:
+  using: composite
+  steps:
+    - name: Build cf-purge-on-deploy
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci --no-audit --no-fund --ignore-scripts --loglevel=error
+        npm run build --silent
+
+    - name: Purge Cloudflare cache
+      id: purge
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        CF_API_TOKEN: ${{ inputs.api-token }}
+        CF_ZONE_ID: ${{ inputs.zone-id }}
+        INPUT_YES: ${{ inputs.yes }}
+        INPUT_BASE: ${{ inputs.base }}
+        INPUT_HEAD: ${{ inputs.head }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_FILES_FROM: ${{ inputs.files-from }}
+        INPUT_PLAN: ${{ inputs.plan }}
+        INPUT_THRESHOLD: ${{ inputs.threshold }}
+        INPUT_ARGS: ${{ inputs.args }}
+      run: |
+        set -euo pipefail
+        args=(--github-output)
+        [[ "$INPUT_YES" == "true" ]] && args+=(--yes)
+        [[ -n "$INPUT_BASE" ]] && args+=(--base "$INPUT_BASE" --head "${INPUT_HEAD:-HEAD}")
+        [[ -n "$INPUT_CONFIG" ]] && args+=(--config "$INPUT_CONFIG")
+        [[ -n "$INPUT_FILES_FROM" ]] && args+=(--files-from "$INPUT_FILES_FROM")
+        [[ -n "$INPUT_PLAN" ]] && args+=(--plan "$INPUT_PLAN")
+        [[ -n "$INPUT_THRESHOLD" ]] && args+=(--threshold "$INPUT_THRESHOLD")
+        if [[ -n "$INPUT_ARGS" ]]; then
+          read -r -a extra <<< "$INPUT_ARGS"
+          args+=("${extra[@]}")
+        fi
+        node "$GITHUB_ACTION_PATH/dist/esm/bin.js" "${args[@]}"
